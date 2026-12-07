@@ -2,7 +2,7 @@
 
 Surveille les créneaux de livraison de fioul sur [fioulmarket.fr](https://www.fioulmarket.fr) pour une commune donnée, et envoie un **SMS (API Free Mobile)** dès qu'un créneau se libère, à n'importe quelle date du calendrier (y compris les jours cachés derrière « Jour suivant »).
 
-Le script tourne toutes les 30 minutes sur GitHub Actions : pas besoin d'ordinateur allumé.
+Le script tourne toutes les 10 minutes sur GitHub Actions : pas besoin d'ordinateur allumé.
 
 ## Comment ça marche
 
@@ -47,6 +47,6 @@ python fioul_watch.py --test-sms   # vérifie les identifiants Free (variables F
 
 ## À savoir
 
-- Dépôt **public** : GitHub désactive les workflows planifiés après 60 jours sans activité sur le dépôt (un e-mail prévient avant ; il suffit de réactiver dans l'onglet Actions ou de faire un commit).
-- Dépôt **privé** : un passage ≈ 1 min facturée, soit ≈ 1 450 min/mois sur les 2 000 gratuites.
+- Le dépôt doit rester **public** : minutes GitHub Actions illimitées. En privé, un passage toutes les 10 min (≈ 4 460 min/mois) dépasserait le quota gratuit de 2 000 min ; repasser alors à 30 min (`7,37 * * * *`).
+- La pause automatique des workflows planifiés après 60 jours sans activité ne s'applique pas ici : l'historique crée un commit à chaque passage.
 - Les créneaux « devis » ont un prix ajusté 2 jours avant la livraison ; les autres sont à prix définitif. Le SMS précise lequel.

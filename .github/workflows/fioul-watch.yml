@@ -2,8 +2,9 @@ name: Surveillance fioul
 
 on:
   schedule:
-    # Toutes les 30 minutes (heure UTC ; GitHub peut decaler de quelques minutes)
-    - cron: "7,37 * * * *"
+    # Toutes les 10 minutes (a :02, :12, :22...) ; GitHub peut decaler de quelques minutes.
+    # Depot public = minutes illimitees ; en prive ce rythme depasserait le quota gratuit.
+    - cron: "2-59/10 * * * *"
   workflow_dispatch: # bouton "Run workflow" pour lancer a la main
     inputs:
       test_sms:

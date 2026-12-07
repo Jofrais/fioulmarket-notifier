@@ -5,6 +5,11 @@ on:
     # Toutes les 30 minutes (heure UTC ; GitHub peut decaler de quelques minutes)
     - cron: "7,37 * * * *"
   workflow_dispatch: # bouton "Run workflow" pour lancer a la main
+    inputs:
+      test_sms:
+        description: "Envoyer seulement un SMS de test (verifie les identifiants Free)"
+        type: boolean
+        default: false
 
 concurrency:
   group: fioul-watch
@@ -29,7 +34,15 @@ jobs:
           key: fioul-state-${{ github.run_id }}
           restore-keys: fioul-state-
 
+      - name: SMS de test
+        if: ${{ inputs.test_sms }}
+        env:
+          FREE_SMS_USER: ${{ secrets.FREE_SMS_USER }}
+          FREE_SMS_PASS: ${{ secrets.FREE_SMS_PASS }}
+        run: python fioul_watch.py --test-sms
+
       - name: Verifier les creneaux
+        if: ${{ !inputs.test_sms }}
         env:
           FREE_SMS_USER: ${{ secrets.FREE_SMS_USER }}
           FREE_SMS_PASS: ${{ secrets.FREE_SMS_PASS }}

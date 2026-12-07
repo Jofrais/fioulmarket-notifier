@@ -30,7 +30,9 @@ Un SMS est envoyé seulement pour les **nouveaux** créneaux (mémorisés dans `
 2. **GitHub** : dépôt → *Settings* → *Secrets and variables* → *Actions* → *New repository secret* :
    - `FREE_SMS_USER` = identifiant Free
    - `FREE_SMS_PASS` = clé d'identification
-3. Onglet **Actions** → *Surveillance fioul* → **Run workflow** pour un premier essai, puis il tourne tout seul.
+3. Onglet **Actions** → *Surveillance fioul* → **Run workflow** :
+   - cocher **« Envoyer seulement un SMS de test »** pour vérifier que les SMS arrivent ;
+   - décocher pour un vrai passage de surveillance. Ensuite il tourne tout seul.
 
 ## En local
 

@@ -14,6 +14,10 @@ Le script refait les mêmes appels que le site, en HTTP simple :
 
 Un SMS est envoyé seulement pour les **nouveaux** créneaux (mémorisés dans `state.json`). Si le script échoue 3 fois d'affilée (site modifié, panne…), un SMS d'alerte est envoyé (au plus une fois par jour).
 
+## Historique — `history.csv`
+
+Chaque passage ajoute une ligne à `history.csv` (commitée automatiquement dans le dépôt par le workflow) : date/heure (Paris), statut, prix au litre, total, nombre et liste des créneaux ouverts, SMS envoyé ou non, erreur éventuelle. Séparateur `;` : le fichier s'ouvre directement dans Excel.
+
 ## Configuration — `config.json`
 
 | Clé | Rôle |

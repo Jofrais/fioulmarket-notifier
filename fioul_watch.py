@@ -14,6 +14,7 @@ Identifiants Free Mobile (variables d'environnement) : FREE_SMS_USER, FREE_SMS_P
 from __future__ import annotations
 
 import argparse
+import csv
 import html
 import http.cookiejar
 import json
@@ -40,6 +41,17 @@ ERRORS_BEFORE_ALERT = 3
 HERE = Path(__file__).resolve().parent
 CONFIG_PATH = HERE / "config.json"
 STATE_PATH = HERE / "state.json"
+HISTORY_PATH = HERE / "history.csv"
+HISTORY_COLUMNS = [
+    "date_heure",
+    "statut",
+    "prix_litre",
+    "total_eur",
+    "nb_creneaux_ouverts",
+    "creneaux_ouverts",
+    "sms_envoye",
+    "erreur",
+]
 
 
 class WatchError(Exception):
@@ -223,6 +235,46 @@ def save_state(state: dict) -> None:
     STATE_PATH.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def now_paris() -> datetime:
+    try:
+        from zoneinfo import ZoneInfo
+
+        return datetime.now(ZoneInfo("Europe/Paris"))
+    except Exception:  # base des fuseaux absente (ex : Windows sans tzdata)
+        return datetime.now().astimezone()
+
+
+def append_history(
+    offer: Offer | None, sms_sent: bool = False, error: str = ""
+) -> None:
+    """Ajoute une ligne a history.csv (separateur ';', lisible directement dans Excel FR)."""
+    is_new = not HISTORY_PATH.exists()
+    row = {
+        "date_heure": now_paris().isoformat(timespec="seconds"),
+        "statut": "erreur" if error else "ok",
+        "prix_litre": "",
+        "total_eur": "",
+        "nb_creneaux_ouverts": "",
+        "creneaux_ouverts": "",
+        "sms_envoye": "oui" if sms_sent else "non",
+        "erreur": error,
+    }
+    if offer is not None:
+        if offer.price_per_liter is not None:
+            row["prix_litre"] = f"{offer.price_per_liter:.3f}".replace(".", ",")
+        row["total_eur"] = offer.total_eur or ""
+        row["nb_creneaux_ouverts"] = str(len(offer.slots))
+        row["creneaux_ouverts"] = " | ".join(
+            f"{s.label} (+{s.fee_eur}EUR{', devis' if s.is_quote else ''})" for s in offer.slots
+        )
+    # utf-8-sig : BOM en tete de fichier pour qu'Excel lise bien les accents
+    with HISTORY_PATH.open("a", encoding="utf-8-sig" if is_new else "utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=HISTORY_COLUMNS, delimiter=";")
+        if is_new:
+            writer.writeheader()
+        writer.writerow(row)
+
+
 # --------------------------------------------------------------------------- main
 
 
@@ -245,6 +297,7 @@ def run(cfg: dict, dry_run: bool) -> int:
                 log(f"Impossible d'envoyer l'alerte : {sms_err}")
         if not dry_run:
             save_state(state)
+            append_history(None, error=str(e))
         return 1
 
     state["consecutiveErrors"] = 0
@@ -266,9 +319,14 @@ def run(cfg: dict, dry_run: bool) -> int:
             notify(build_message(cfg, Offer(offer.price_per_liter, offer.total_eur, eligible)))
         except WatchError as e:
             log(f"ERREUR SMS : {e}")
+            if not dry_run:
+                append_history(offer, error=str(e))
             return 1
     else:
         log("Rien de nouveau a signaler")
+
+    if not dry_run:
+        append_history(offer, sms_sent=bool(new_slots))
 
     # On ne garde que les creneaux encore ouverts : si un creneau se ferme puis se
     # rouvre plus tard, il sera signale de nouveau.

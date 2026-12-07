@@ -1,0 +1,43 @@
+name: Surveillance fioul
+
+on:
+  schedule:
+    # Toutes les 30 minutes (heure UTC ; GitHub peut decaler de quelques minutes)
+    - cron: "7,37 * * * *"
+  workflow_dispatch: # bouton "Run workflow" pour lancer a la main
+
+concurrency:
+  group: fioul-watch
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # state.json memorise les creneaux deja signales (pas de SMS en double)
+      - name: Restaurer l'etat
+        uses: actions/cache/restore@v4
+        with:
+          path: state.json
+          key: fioul-state-${{ github.run_id }}
+          restore-keys: fioul-state-
+
+      - name: Verifier les creneaux
+        env:
+          FREE_SMS_USER: ${{ secrets.FREE_SMS_USER }}
+          FREE_SMS_PASS: ${{ secrets.FREE_SMS_PASS }}
+        run: python fioul_watch.py
+
+      - name: Sauvegarder l'etat
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: state.json
+          key: fioul-state-${{ github.run_id }}
